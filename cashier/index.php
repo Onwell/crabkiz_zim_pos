@@ -362,7 +362,7 @@ if (empty($_SESSION['activity_login_logged'])) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Favicon -->
-<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
 <title>Crab Kidz Market ZW | Cashier Dashboard</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -458,6 +458,39 @@ input,select{border:1px solid var(--line);background:var(--surface);border-radiu
 .toast.on{opacity:1}
 @media(max-width:980px){.grid{grid-template-columns:1fr}}
 @media(max-width:760px){.app{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.side{position:sticky;height:auto;flex-direction:row;align-items:center;padding:10px 14px;gap:10px;z-index:5}.brand span,nav a span,.who>div:last-child{display:none}.signout span,.pwbtn span{display:none}nav{flex-direction:row}nav a{padding:10px}}
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { background: #fff !important; margin: 0 !important; }
+  .app, .toast, .sale-modal, #notifModal, #pwModal, #signoutModal { display: none !important; }
+  #modal {
+    display: flex !important;
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    overflow: visible !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+    z-index: auto !important;
+  }
+  #modal .mbar { display: none !important; }
+  #modal .paper {
+    max-width: none !important;
+    width: auto !important;
+    margin: 0 auto !important;
+    padding: 18px !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #111 !important;
+    border-top: 8px solid #F26B0F !important;
+    page-break-inside: avoid !important;
+  }
+  @page { margin: 12mm 12mm 14mm 12mm; }
+  a[href]::after { content: none !important; }
+}
 </style>
 </head>
 <body>
@@ -480,6 +513,9 @@ input,select{border:1px solid var(--line);background:var(--surface);border-radiu
     <?= htmlspecialchars($loginMsg) ?>
   </div>
 <?php endif; ?>
+<div id="welcomeBanner" style="margin:0 0 18px;padding:14px 16px;border-radius:12px;background:#DDF3E6;color:#1F7A4D;font:600 15px/1.4 var(--body)">
+  Welcome back, <?= htmlspecialchars($userName) ?>! You are signed in as Cashier.
+</div>
 
 <section class="view" id="v-dashboard">
   <div class="top"><div><h1>Hi <?= htmlspecialchars($firstName) ?></h1><p id="today"></p></div><button class="btn primary" type="button" data-sale-open>New sale</button></div>
@@ -967,6 +1003,20 @@ function openDoc(no){
 function closeDoc(){$('modal').classList.remove('on');route()}
 $('cls').addEventListener('click',closeDoc);
 $('saleClose').addEventListener('click',closeSale);
+/* ---------- Print / Save as PDF: default filename = receipt number + date ---------- */
+(function(){
+  var origTitle = document.title;
+  window.addEventListener('beforeprint', function(){
+    if (cur && cur.no) {
+      var datePart = cur.date ? String(cur.date).substring(0,10) : '';
+      document.title = 'Receipt ' + esc(String(cur.no)) + (datePart ? ' ' + datePart : '');
+    }
+  });
+  window.addEventListener('afterprint', function(){
+    document.title = origTitle;
+  });
+})();
+
 $('prt').addEventListener('click',function(){window.print()});
 
 function openPw(){
@@ -1019,6 +1069,49 @@ document.addEventListener('keydown',function(e){
     else if($('pwModal').classList.contains('on'))closePw();
   }
 });
+
+/* ---------- Session idle timeout: 2 minutes ---------- */
+(function(){
+  var IDLE_MS = 2 * 60 * 1000;
+  var timer = null;
+  var shown = false;
+  function resetTimer(){
+    if(timer) clearTimeout(timer);
+    timer = setTimeout(showTimeout, IDLE_MS);
+  }
+  function showTimeout(){
+    if(shown) return;
+    shown = true;
+    var m = document.createElement('div');
+    m.id = 'sessionTimeoutModal';
+    m.className = 'modal on';
+    m.setAttribute('role','dialog');
+    m.setAttribute('aria-modal','true');
+    m.setAttribute('aria-label','Session timed out');
+    m.innerHTML = '<div class="paper" style="text-align:center;max-width:440px">' +
+      '<h3 style="margin:0 0 8px;font-size:20px;text-align:center">Session timed out</h3>' +
+      '<p style="margin:0 0 22px;color:var(--muted);text-align:center">You have been inactive for 2 minutes.</p>' +
+      '<div style="display:flex;gap:10px;justify-content:center">' +
+      '<button class="btn primary" id="sessionTimeoutOk" type="button">OK, sign in</button>' +
+      '</div>' +
+      '</div>';
+    document.body.appendChild(m);
+    m.querySelector('#sessionTimeoutOk').addEventListener('click', function(){
+      window.location.href = '../index.php';
+    });
+    m.querySelector('#sessionTimeoutOk').focus();
+  }
+  ['mousemove','keydown','mousedown','click','scroll','touchstart','touchmove'].forEach(function(ev){
+    document.addEventListener(ev, resetTimer, true);
+  });
+  resetTimer();
+})();
+
+/* ---------- Welcome banner: auto-hide after 3 seconds ---------- */
+setTimeout(function(){
+  var b = document.getElementById('welcomeBanner');
+  if (b) { b.style.display = 'none'; }
+}, 3000);
 
 loadData();
 setInterval(function(){loadData(true)},15000);

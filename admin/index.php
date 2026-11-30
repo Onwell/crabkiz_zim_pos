@@ -749,7 +749,7 @@ try {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Favicon -->
-<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
 <title>Crab Kidz Market ZW | Admin Dashboard</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -2076,6 +2076,43 @@ function refreshData(){
 setInterval(refreshData,10*1000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshData()});
 window.addEventListener('hashchange',refreshData);
+
+/* ---------- Session idle timeout: 2 minutes ---------- */
+(function(){
+  var IDLE_MS = 2 * 60 * 1000;
+  var timer = null;
+  var shown = false;
+  function resetTimer(){
+    if(timer) clearTimeout(timer);
+    timer = setTimeout(showTimeout, IDLE_MS);
+  }
+  function showTimeout(){
+    if(shown) return;
+    shown = true;
+    var m = document.createElement('div');
+    m.id = 'sessionTimeoutModal';
+    m.className = 'modal on';
+    m.setAttribute('role','dialog');
+    m.setAttribute('aria-modal','true');
+    m.setAttribute('aria-label','Session timed out');
+    m.innerHTML = '<div class="paper" style="text-align:center;max-width:440px">' +
+      '<h3 style="margin:0 0 8px;font-size:20px;text-align:center">Session timed out</h3>' +
+      '<p style="margin:0 0 22px;color:var(--muted);text-align:center">You have been inactive for 2 minutes.</p>' +
+      '<div style="display:flex;gap:10px;justify-content:center">' +
+      '<button class="btn primary" id="sessionTimeoutOk" type="button">OK, sign in</button>' +
+      '</div>' +
+      '</div>';
+    document.body.appendChild(m);
+    m.querySelector('#sessionTimeoutOk').addEventListener('click', function(){
+      window.location.href = '../index.php';
+    });
+    m.querySelector('#sessionTimeoutOk').focus();
+  }
+  ['mousemove','keydown','mousedown','click','scroll','touchstart','touchmove'].forEach(function(ev){
+    document.addEventListener(ev, resetTimer, true);
+  });
+  resetTimer();
+})();
 
 /* ---------- Boot ---------- */
 try {
