@@ -54,7 +54,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sign in · Crabkidz</title>
+<!-- Favicon -->
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<title>Sign in · Crab Kidz Market ZW</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--orange:#F26B0F;--strong:#C74A00;--tint:#FFE8D4;--bg:#F6F3F0;--ink:#241A13;--muted:#6F6259;--line:#E0D8D1;--bad:#B3261E;--good:#1F7A4D;
