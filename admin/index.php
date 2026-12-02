@@ -551,7 +551,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $size   = $get('size');
         $gender = $get('gender') !== '' ? $get('gender') : 'Unisex';
         $color  = $get('color')  !== '' ? $get('color')  : 'Black';
-        $cost   = $it['cost']  ?? null;
+        $cost   = $it['cost']  ?? 0; // Cost is no longer entered during stock upload
         $price  = $it['price'] ?? null;
         $qtyRaw = $it['qty']   ?? 1;
         $qty    = is_numeric($qtyRaw) ? (int)$qtyRaw : 0;
@@ -903,7 +903,7 @@ tr.row-unread{background:rgba(242,107,15,.06)}
   .brand{font-size:21px;gap:8px;min-width:0}
   .brand span{display:inline}
   .brand svg{width:30px;height:30px;flex:none}
-  nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:6px;width:100%;min-width:0;overflow:visible;padding:4px 0 2px}
+  nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:6px;width:100%;min-width:0;overflow:visible;padding:4px 0 2px}
   nav a{display:flex;min-width:0;justify-content:center;align-items:center;gap:6px;padding:8px 5px;font-size:12px;white-space:nowrap;border-radius:8px;background:rgba(255,255,255,.14)}
   nav a span{display:inline;overflow:hidden;text-overflow:ellipsis}
   nav svg{width:16px;height:16px;flex:none}
@@ -956,7 +956,7 @@ tr.row-unread{background:rgba(242,107,15,.06)}
   .side{padding:9px 10px}
   .brand{font-size:19px}
   .signout{padding:8px 9px;font-size:12px}
-  nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
   nav a{padding:7px 3px;font-size:11px;gap:4px}
   .top{flex-direction:column;align-items:stretch}
   .top>.btn{align-self:flex-start}
@@ -981,6 +981,17 @@ tr.row-unread{background:rgba(242,107,15,.06)}
 #smartAlerts .sub{font-size:13px}
 @media(max-width:760px){#hourChart{gap:2px;height:150px}#hourChart .col span{font-size:8px}#hourAxis div{font-size:8px}}
 
+/* Backup view */
+.backup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.backup-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.backup-card h2{font-size:19px;margin-bottom:6px}
+.backup-card .sub{margin-bottom:16px}
+.backup-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.backup-card.danger{border-color:#F0C4C0}
+.backup-card.danger h2{color:var(--bad)}
+.backup-card.danger .btn.primary{background:var(--bad);border-color:var(--bad)}
+.backup-stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:var(--muted)}
+.backup-stats b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1047,30 +1058,17 @@ tr.row-unread{background:rgba(242,107,15,.06)}
       <label>Color<select id="n-color"><option>Black</option><option>Brown</option><option>White</option></select></label>
       <label>Size<input id="n-size" placeholder="e.g. 25 / 37" autocomplete="off" list="sizePresetList"></label>
       <label>Quantity<input id="n-qty" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
-      <label>Cost ($)<input id="n-cost" type="number" min="0" step="0.01" inputmode="decimal"></label>
       <label>Price ($)<input id="n-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
       <button class="btn primary" id="addBtn">Add to stock</button>
     </div>
     <datalist id="skuNameList"></datalist>
     <datalist id="sizePresetList">
-      <option value="25">
-      <option value="26">
-      <option value="27">
-      <option value="28">
-      <option value="29">
-      <option value="30">
-      <option value="31">
-      <option value="32">
-      <option value="33">
-      <option value="34">
-      <option value="35">
-      <option value="36">
-      <option value="37">
+      <option value="25"><option value="26"><option value="27"><option value="28"><option value="29"><option value="30">
+      <option value="31"><option value="32"><option value="33"><option value="34"><option value="35"><option value="36"><option value="37">
     </datalist>
     <p id="err" class="neg" role="alert" style="margin:10px 0 0"></p>
-    <p class="sub" style="margin:10px 0 0">Enter the quantity to add for this specific item no. + color + size variant with its own cost and price.</p>
+    <p class="sub" style="margin:10px 0 0">Enter the quantity and selling price for this specific item no. + color + size variant.</p>
   </div>
-  <div class="card"><div class="drop"><p><b>Import from CSV</b><br>Columns: item no, name, gender, color, size, cost, price, quantity (optional, defaults to 1; first row is the header). Multiple rows can share the same item no. with different sizes and prices.</p><input type="file" id="csv" accept=".csv,text/csv" aria-label="Choose CSV file"></div></div>
   <div class="card"><h2>Current stock</h2><p class="sub" id="invsum"></p>
     <div class="tools">
       <input type="search" id="iq" placeholder="Search item no., shoe, color or size" aria-label="Search current stock">
@@ -1163,6 +1161,48 @@ tr.row-unread{background:rgba(242,107,15,.06)}
         <button class="btn" id="notifNextBtn" type="button">Next</button>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ================= BACKUP VIEW ================= -->
+<section class="view" id="v-backup">
+  <div class="top">
+    <div><h1>Backup</h1><p>Download a full database backup or restore from a previous one.</p></div>
+  </div>
+
+  <div class="backup-grid">
+    <div class="backup-card">
+      <h2>Download backup</h2>
+      <p class="sub">Creates an SQL dump of all stock, sales, products, users, notifications and activity logs.</p>
+      <div class="backup-stats" id="backupStats">
+        <span>Stock: <b id="bkStock">—</b> variants</span>
+        <span>Sales: <b id="bkSales">—</b> receipts</span>
+        <span>Notifications: <b id="bkNotifs">—</b></span>
+      </div>
+      <div class="backup-actions">
+        <button class="btn primary" id="backupDownloadBtn" type="button">Download .sql backup</button>
+      </div>
+      <p class="sub" style="margin-top:12px;margin-bottom:0">Use this before major changes or at the end of each week.</p>
+    </div>
+
+    <div class="backup-card danger">
+      <h2>Restore from backup</h2>
+      <p class="sub">Upload a previously downloaded <code>.sql</code> file. <b style="color:var(--bad)">This overwrites existing data.</b></p>
+      <div class="f" style="grid-template-columns:1fr">
+        <label>SQL file<input type="file" id="backupFile" accept=".sql,text/plain" aria-label="Choose SQL backup file"></label>
+      </div>
+      <div class="backup-actions">
+        <button class="btn primary" id="backupRestoreBtn" type="button">Restore backup</button>
+      </div>
+      <p id="backupErr" class="neg" role="alert" style="margin:10px 0 0"></p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h2>How backups work</h2>
+    <p class="sub" style="margin-bottom:0">
+      The download is a plain <code>.sql</code> file containing <code>DROP TABLE IF EXISTS</code> and <code>CREATE TABLE</code> statements plus <code>INSERT</code> data for every table. To restore, upload that same file — the restore runs it against the database in one transaction so it either fully succeeds or leaves your data untouched. Keep a copy of your backup in a safe place (e.g. your computer or cloud drive) before restoring.
+    </p>
   </div>
 </section>
 
@@ -1291,7 +1331,8 @@ var views=[
   ['receipts','Receipts','<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-3 2zM9 8h6M9 12h6"/>'],
   ['upload','Upload stock','<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'],
   ['stocktake','Stock take','<path d="M9 4h6v3H9zM6 5H5v16h14V5h-1M9 14l2 2 4-4"/>'],
-  ['notifications','Notifications','<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>']
+  ['notifications','Notifications','<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>'],
+  ['backup','Backup','<path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/>']
 ];
 $('nav').innerHTML=views.map(function(v){
   var badge=v[0]==='notifications'?'<span class="nav-badge" id="notifBadge" style="display:none">0</span>':'';
@@ -1316,7 +1357,7 @@ function route(){
   document.querySelectorAll('#nav a').forEach(function(a){
     if(a.getAttribute('href')==='#'+h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   });
-  var fn={dashboard:drawDash,sales:drawSales,receipts:drawReceipts,upload:drawInventory,stocktake:drawTake,notifications:drawNotifications}[h];
+  var fn={dashboard:drawDash,sales:drawSales,receipts:drawReceipts,upload:drawInventory,stocktake:drawTake,notifications:drawNotifications,backup:drawBackup}[h];
   if(typeof fn==='function')fn();
   window.scrollTo(0,0);
 }
@@ -1650,10 +1691,10 @@ $('addBtn').addEventListener('click',function(){
   var col=$('n-color').value;
   var s=$('n-size').value.trim();
   var q=parseInt($('n-qty').value,10);
-  var c=parseFloat($('n-cost').value);
+  var c=0; // Cost defaults to zero because it is no longer collected here
   var p=parseFloat($('n-price').value);
-  if(!sku||!n||!s||isNaN(q)||q<1||isNaN(c)||isNaN(p)){
-    $('err').textContent='Fill in item no., name, size, quantity (at least 1), cost and price.';
+  if(!sku||!n||!s||isNaN(q)||q<1||isNaN(p)){
+    $('err').textContent='Fill in item no., name, size, quantity (at least 1) and price.';
     return;
   }
 
@@ -1670,7 +1711,7 @@ $('addBtn').addEventListener('click',function(){
     if(res && res.ok && res.saved && res.saved.length){
       var r=res.saved[0];
       addStock(r.sku,r.name,r.size,r.qty||q,r.cost,r.price,r.gender,r.color,r.by,r.id,true);
-      ['n-size','n-cost','n-price'].forEach(function(i){$(i).value=''});
+      ['n-size','n-price'].forEach(function(i){$(i).value=''});
       $('n-qty').value='1';
       $('n-size').focus();
       var filtered=getFilteredInventory();
@@ -1686,43 +1727,6 @@ $('addBtn').addEventListener('click',function(){
   });
 });
 
-$('csv').addEventListener('change',function(e){
-  var input=e.target;
-  var f=input.files[0];if(!f)return;var r=new FileReader();
-  r.onload=function(){
-    var items=[],bad=0,batchNames={};
-    stock.forEach(function(x){batchNames[x.sku.trim().toLowerCase()]=x.name.trim().toLowerCase()});
-    r.result.split(/\r?\n/).slice(1).forEach(function(l){
-      if(!l.trim())return;
-      var c=l.split(',').map(function(x){return x.trim()});
-      var sku=c[0],name=c[1],gender=c[2]||'Unisex',color=c[3]||'Black',size=c[4],cost=parseFloat(c[5]),price=parseFloat(c[6]);
-      var qty=(c[7]!==undefined && c[7]!=='')?parseInt(c[7],10):1;
-      if(sku&&name&&size&&!isNaN(cost)&&!isNaN(price)&&!isNaN(qty)&&qty>=1){
-        var k=sku.toLowerCase();
-        if(batchNames[k] && batchNames[k]!==name.toLowerCase()){bad++;return}
-        batchNames[k]=name.toLowerCase();
-        items.push({sku:sku,name:name,size:size,gender:gender,color:color,cost:cost,price:price,qty:qty});
-      } else bad++;
-    });
-    input.value='';
-    if(!items.length){
-      toast('✕ Nothing imported'+(bad?', '+bad+' skipped':'')+'. Check the CSV columns.');
-      return;
-    }
-    saveStock(items).then(function(res){
-      if(res && res.ok && res.saved){
-        res.saved.slice().reverse().forEach(function(x){addStock(x.sku,x.name,x.size,x.qty||1,x.cost,x.price,x.gender,x.color,x.by,x.id,true)});
-        invPage=0;
-        drawInventory();
-        var skipped=bad+(res.skipped||0);
-        toast('✓ '+res.saved.length+' rows saved'+(skipped?', '+skipped+' skipped':'')+' — uploaded by '+(res.uploadedBy||'you'));
-      } else {
-        toast('✕ Import failed. '+((res&&res.message)?res.message:'Could not save the stock.'));
-      }
-    });
-  };
-  r.readAsText(f);
-});
 
 /* ---------- Edit / delete a stock line ---------- */
 function findStockById(id){return stock.find(function(x){return x.id===id})}
@@ -2000,140 +2004,121 @@ function buildReport(lines, date, title){
   $('pdfPreview').innerHTML=
     '<div class="pdf-head"><div><h3 style="margin:0">Crabkidz — '+esc(title)+'</h3><small>Generated '+date.toLocaleString()+'</small></div><div style="text-align:right"><small>Lines: '+lines.length+'</small><br><small>Changed: '+changed+'</small></div></div>'+
     '<div style="overflow-x:auto"><table><thead><tr><th>Item no.</th><th>Shoe</th><th>Gender</th><th>Color</th><th>Size</th><th class="r">System</th><th class="r">Counted</th><th class="r">Diff</th><th class="r">Cost</th><th class="r">Price</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'+
-    '<div class="pdf-tot"><span>Totals</span><span>System '+totalSys+' · Counted '+totalCnt+' · Net '+(net>0?'+':'')+net+'</span></div>'+
-    '<div class="pdf-tot"><span>Value at cost</span><span>'+$m(valueAtCost)+'</span></div>'+
-    '<div class="pdf-tot"><span>Value at retail</span><span>'+$m(valueAtPrice)+'</span></div>';
+    '<div class="pdf-tot"><span>Net difference</span><span>'+(net>0?'+':'')+net+' pairs</span></div>'+
+    '<div class="pdf-tot" style="border-top:1px dashed var(--muted)"><span>Value at cost</span><span>'+$m(valueAtCost)+'</span></div>'+
+    '<div class="pdf-tot" style="border-top:1px dashed var(--muted)"><span>Value at retail</span><span>'+$m(valueAtPrice)+'</span></div>';
   $('pdfCard').style.display='block';
 }
 
+$('closePdfBtn').addEventListener('click',function(){$('pdfCard').style.display='none'});
 $('downloadPdfBtn').addEventListener('click',function(){
-  if(!reportData){toast('Generate a report first');return}
-  var r=reportData;
+  if(!reportData)return;
   var w=window.open('','_blank');
-  if(!w){toast('Allow pop-ups to download or print the report');return}
-  var totalSys=r.lines.reduce(function(t,l){return t+l.system},0);
-  var totalCnt=r.lines.reduce(function(t,l){return t+l.counted},0);
-  var net=totalCnt-totalSys;
-  var changed=r.lines.filter(function(l){return l.diff!==0}).length;
-  var valueAtCost=r.lines.reduce(function(t,l){return t+l.counted*l.cost},0);
-  var valueAtPrice=r.lines.reduce(function(t,l){return t+l.counted*l.price},0);
-  var rows=r.lines.map(function(l){
+  if(!w){toast('Allow pop-ups to download the report.');return}
+  var d=reportData;
+  var rows=d.lines.map(function(l){
     var sign=l.diff>0?'+':'';
     return '<tr><td>'+esc(l.sku)+'</td><td>'+esc(l.name)+'</td><td>'+esc(l.gender)+'</td><td>'+esc(l.color)+'</td><td>'+esc(l.size)+'</td><td style="text-align:right">'+l.system+'</td><td style="text-align:right">'+l.counted+'</td><td style="text-align:right">'+sign+l.diff+'</td><td style="text-align:right">'+$m(l.cost)+'</td><td style="text-align:right">'+$m(l.price)+'</td></tr>';
   }).join('');
-  w.document.write('<!DOCTYPE html><html><head><title>Crabkidz Stock Take Report</title><style>body{font-family:Arial,Helvetica,sans-serif;padding:30px;color:#241A13}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;color:#6F6259;margin:0 0 18px;font-weight:normal}.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px;font-size:13px;color:#6F6259}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border-bottom:1px solid #E8E1DB;padding:7px 8px;text-align:left}th{background:#FFE8D4;color:#241A13}.r{text-align:right}.tot{margin-top:14px;font-size:13px}.tot div{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid #E8E1DB}.tot div:first-child{border-top:2px solid #F26B0F;font-weight:bold}.actions{position:fixed;top:16px;right:16px;display:flex;gap:10px;z-index:10}.actions button{padding:10px 16px;border:1px solid #E8E1DB;background:#fff;border-radius:10px;font-weight:600;cursor:pointer}.actions button.primary{background:#C74A00;border-color:#C74A00;color:#fff}@media print{.actions{display:none}body{padding:0}}</style></head><body>');
-  w.document.write('<div class="actions"><button class="primary" onclick="window.print()">Print / Save as PDF</button><button onclick="window.close()">Close</button></div>');
-  w.document.write('<h1>Crabkidz — '+esc(r.title)+'</h1><h2>Generated '+r.date.toLocaleString()+'</h2>');
-  w.document.write('<div class="meta"><span>Lines: '+r.lines.length+'</span><span>Changed: '+changed+'</span></div>');
-  w.document.write('<table><thead><tr><th>Item no.</th><th>Shoe</th><th>Gender</th><th>Color</th><th>Size</th><th class="r">System</th><th class="r">Counted</th><th class="r">Diff</th><th class="r">Cost</th><th class="r">Price</th></tr></thead><tbody>'+rows+'</tbody></table>');
-  w.document.write('<div class="tot"><div><span>Totals</span><span>System '+totalSys+' · Counted '+totalCnt+' · Net '+(net>0?'+':'')+net+'</span></div><div><span>Value at cost</span><span>'+$m(valueAtCost)+'</span></div><div><span>Value at retail</span><span>'+$m(valueAtPrice)+'</span></div></div>');
-  w.document.write('<p style="margin-top:24px;font-size:11px;color:#6F6259">Generated from Crabkidz Admin · Stock take report</p>');
-  w.document.write('</body></html>');
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Crabkidz — '+esc(d.title)+'</title><style>body{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:24px;color:#241A13}h1{font-size:20px;margin:0 0 4px}small{color:#6F6259}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{padding:6px 8px;border-bottom:1px solid #E8E1DB;text-align:left}th{background:#FFE8D4;font-weight:700}tfoot td{font-weight:700;border-top:2px solid #241A13}@media print{body{padding:0}}</style></head><body>'+
+    '<h1>Crabkidz — '+esc(d.title)+'</h1><small>Generated '+d.date.toLocaleString()+'</small>'+
+    '<table><thead><tr><th>Item no.</th><th>Shoe</th><th>Gender</th><th>Color</th><th>Size</th><th style="text-align:right">System</th><th style="text-align:right">Counted</th><th style="text-align:right">Diff</th><th style="text-align:right">Cost</th><th style="text-align:right">Price</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<p style="margin-top:24px"><small>Print this page or use your browser\'s “Save as PDF”.</small></p>'+
+    '<script>setTimeout(function(){window.print()},300)<\/script></body></html>');
   w.document.close();
-  w.focus();
 });
 
-$('closePdfBtn').addEventListener('click',function(){$('pdfCard').style.display='none'});
-
-/* ---------- Sign out (centered modal) ---------- */
-document.getElementById('signoutBtn').addEventListener('click', function () {
-  var m = document.getElementById('signoutModal');
-  if (!m) {
-    m = document.createElement('div');
-    m.id = 'signoutModal';
-    m.className = 'modal';
-    m.setAttribute('role', 'dialog');
-    m.setAttribute('aria-modal', 'true');
-    m.innerHTML = '<div class="paper" style="border-top:8px solid var(--orange)"><h3 id="soTitle" style="margin-bottom:6px;text-align:center;font-size:24px">Sign out</h3><p style="margin:0 0 22px;color:var(--muted);text-align:center">Are you sure you want to exit?</p><div style="display:flex;gap:10px;justify-content:center"><button class="btn" id="soNo" type="button" style="flex:1">No, stay</button><button class="btn primary" id="soYes" type="button" style="flex:1">Yes, sign out</button></div></div>';
-    document.body.appendChild(m);
-    m.querySelector('#soNo').addEventListener('click', function () { m.remove(); });
-    m.querySelector('#soYes').addEventListener('click', function () { window.location.href = '../logout.php'; });
-    m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
-    m.querySelector('#soNo').focus();
-    document.addEventListener('keydown', function escHandler(e){
-      if(e.key==='Escape'){ m.remove(); document.removeEventListener('keydown', escHandler); }
-    });
-  }
-});
-
-/* ---------- Live refresh (sales + stock + notifications) ---------- */
-var refreshing=false;
-function refreshData(){
-  if(refreshing)return;refreshing=true;
-  fetch(location.href.split('#')[0],{method:'POST',credentials:'same-origin',headers:jsonHeaders({'X-Background-Poll':'1'}),body:JSON.stringify({action:'get_data'})})
-  .then(function(r){return r.json()})
-  .then(function(d){
-    refreshing=false;
-    if(d&&d.error==='session_expired'){location.reload();return}
-    if(!d||d.error)return;
-    applyLive(d);
-    var h=(location.hash||'#dashboard').slice(1);
-    if(h==='dashboard')drawDash();else if(h==='sales')drawSales();else if(h==='receipts')drawReceipts();else if(h==='upload')drawInventory();
-    else if(h==='stocktake')updateStats();else if(h==='notifications')drawNotifications();
-  })
-  .catch(function(){refreshing=false});
+/* ---------- Backup ---------- */
+function drawBackup(){
+  $('bkStock').textContent = stock.length;
+  $('bkSales').textContent = sales.length;
+  $('bkNotifs').textContent = notifications.length;
+  var err=$('backupErr'); if(err) err.textContent='';
 }
-setInterval(refreshData,10*1000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshData()});
-window.addEventListener('hashchange',refreshData);
 
-/* ---------- Session idle timeout: 2 minutes ---------- */
-(function(){
-  var IDLE_MS = 2 * 60 * 1000;
-  var timer = null;
-  var shown = false;
-  function resetTimer(){
-    if(timer) clearTimeout(timer);
-    timer = setTimeout(showTimeout, IDLE_MS);
-  }
-  function showTimeout(){
-    if(shown) return;
-    shown = true;
-    var m = document.createElement('div');
-    m.id = 'sessionTimeoutModal';
-    m.className = 'modal on';
-    m.setAttribute('role','dialog');
-    m.setAttribute('aria-modal','true');
-    m.setAttribute('aria-label','Session timed out');
-    m.innerHTML = '<div class="paper" style="text-align:center;max-width:440px">' +
-      '<h3 style="margin:0 0 8px;font-size:20px;text-align:center">Session timed out</h3>' +
-      '<p style="margin:0 0 22px;color:var(--muted);text-align:center">You have been inactive for 2 minutes.</p>' +
-      '<div style="display:flex;gap:10px;justify-content:center">' +
-      '<button class="btn primary" id="sessionTimeoutOk" type="button">OK, sign in</button>' +
-      '</div>' +
-      '</div>';
-    document.body.appendChild(m);
-    m.querySelector('#sessionTimeoutOk').addEventListener('click', function(){
-      window.location.href = '../index.php';
+$('backupDownloadBtn').addEventListener('click',function(){
+  window.location.href='backup.php?action=download&token='+encodeURIComponent(CSRF);
+});
+
+$('backupRestoreBtn').addEventListener('click',function(){
+  var f=$('backupFile').files[0];
+  var err=$('backupErr');
+  if(!f){err.textContent='Choose a .sql file first.';return}
+  if(!/\.sql$/i.test(f.name)){err.textContent='Please choose a .sql backup file.';return}
+  if(!confirm('Restore will overwrite existing data. Continue?'))return;
+  err.textContent='';
+  var btn=this;btn.disabled=true;btn.textContent='Restoring…';
+  var fd=new FormData();
+  fd.append('file',f);
+  fd.append('action','restore');
+  fd.append('csrf',CSRF);
+  fetch('backup.php',{method:'POST',credentials:'same-origin',body:fd})
+    .then(function(r){return r.json().catch(function(){return {ok:false,message:'Unexpected response.'}})})
+    .then(function(res){
+      btn.disabled=false;btn.textContent='Restore backup';
+      if(res&&res.ok){
+        toast('✓ Backup restored. Reloading…');
+        setTimeout(function(){location.reload()},1200);
+      }else{
+        err.textContent=(res&&res.message)||'Restore failed.';
+      }
+    })
+    .catch(function(){
+      btn.disabled=false;btn.textContent='Restore backup';
+      err.textContent='Could not reach the server.';
     });
-    m.querySelector('#sessionTimeoutOk').focus();
-  }
-  ['mousemove','keydown','mousedown','click','scroll','touchstart','touchmove'].forEach(function(ev){
-    document.addEventListener(ev, resetTimer, true);
+});
+
+/* ---------- Sign out ---------- */
+$('signoutBtn').addEventListener('click',function(){
+  var modal=openModal('signoutConfirmModal',
+    '<div class="paper pop">'+
+      '<h3>Sign out?</h3>'+
+      '<p>Are you sure you want to sign out?</p>'+
+      '<div class="act" style="justify-content:center;gap:10px">'+
+        '<button type="button" class="mini" id="cancelSignout">Cancel</button>'+
+        '<button type="button" class="mini del" id="confirmSignout">Sign out</button>'+
+      '</div>'+
+    '</div>'
+  );
+  modal.querySelector('#cancelSignout').addEventListener('click',function(){
+    modal.__close();
   });
-  resetTimer();
-})();
+  modal.querySelector('#confirmSignout').addEventListener('click',function(){
+    var form=document.createElement('form');
+    form.method='POST';
+    form.action='logout.php';
+    form.style.display='none';
+    var action=document.createElement('input');
+    action.type='hidden';action.name='action';action.value='signout';
+    var csrf=document.createElement('input');
+    csrf.type='hidden';csrf.name='csrf';csrf.value=CSRF;
+    form.appendChild(action);form.appendChild(csrf);
+    document.body.appendChild(form);
+    form.submit();
+  });
+});
 
 /* ---------- Boot ---------- */
-try {
-  route();
-  autoWeeklyCheck();
-  if(dbStockError){toast('✕ '+dbStockError)}
-} catch (err) {
-  console.error('Admin dashboard boot error:', err);
-  var dashEl=$('v-dashboard');
-  if(dashEl)dashEl.classList.add('on');
-  toast('✕ Dashboard render error: '+(err&&err.message?err.message:'Check console'));
-}
-setInterval(autoWeeklyCheck, 60*1000);
-</script>
-<script>
-/* Blocks Ctrl+U / Cmd+U (view source). Convenience only - it is NOT a security control:
-   anyone can still use the browser menu or a view-source: address. Real protection is on the server. */
-document.addEventListener('keydown',function(e){
-  var k=(e.key||'').toLowerCase();
-  if((e.ctrlKey||e.metaKey)&&(k==='u'||e.code==='KeyU')){e.preventDefault();e.stopPropagation();return false;}
-},true);
+route();
+autoWeeklyCheck();
+setInterval(function(){
+  fetch(location.href.split('#')[0],{
+    method:'POST',credentials:'same-origin',headers:jsonHeaders(),
+    body:JSON.stringify({action:'get_data'})
+  }).then(function(r){return r.json()}).then(function(d){
+    if(!d||typeof d!=='object'||d.error)return;
+    applyLive(d);
+    var h=(location.hash||'#dashboard').slice(1);
+    if(h==='dashboard')drawDash();
+    else if(h==='sales')drawSales();
+    else if(h==='receipts')drawReceipts();
+    else if(h==='notifications')drawNotifications();
+    else if(h==='upload')drawInventory();
+    else if(h==='stocktake')drawTake();
+    else if(h==='backup')drawBackup();
+  }).catch(function(){});
+},30000);
 </script>
 </body>
 </html>
