@@ -183,6 +183,17 @@ tr:last-child td{border-bottom:0}
   .card{padding:13px}
 }
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+/* Centred sign-out confirmation modal */
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(2px)}
+.confirm-modal{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px 28px;max-width:400px;width:90%;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.25);animation:confirmPop .2s ease}
+@keyframes confirmPop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.confirm-modal h2{font-size:20px;margin:0 0 10px;letter-spacing:-.01em}
+.confirm-modal p{color:var(--muted);font-size:15px;margin:0 0 20px}
+.confirm-actions{display:flex;gap:10px;justify-content:center}
+.confirm-actions button{flex:1;padding:10px 16px;border-radius:10px;font-weight:600;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.confirm-actions button.cancel{color:var(--ink)}
+.confirm-actions button.confirm{background:var(--bad);border-color:var(--bad);color:#fff}
+.confirm-actions button.confirm:hover{filter:brightness(1.1)}
 </style>
 </head>
 <body>
@@ -308,13 +319,44 @@ tr:last-child td{border-bottom:0}
 
 <div class="toast" id="toast" role="status"></div>
 
+<div class="confirm-overlay" id="confirmOverlay" aria-modal="true" role="dialog" aria-labelledby="confirmTitle">
+  <div class="confirm-modal">
+    <h2 id="confirmTitle">Confirm sign out</h2>
+    <p>Are you sure you want to exit?</p>
+    <div class="confirm-actions">
+      <button type="button" id="confirmCancel" class="cancel">Cancel</button>
+      <button type="button" id="confirmYes" class="confirm">Sign out</button>
+    </div>
+  </div>
+</div>
+
 <script>
 var CSRF = <?= json_encode(csrf_token()) ?>;
 function toast(m){var t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on')},2600)}
+var confirmOverlay=document.getElementById('confirmOverlay');
+var confirmYes=document.getElementById('confirmYes');
+var confirmCancel=document.getElementById('confirmCancel');
+var signoutPending=false;
+
 document.getElementById('signoutBtn').addEventListener('click',function(){
-  var fd=new FormData();fd.append('action','signout');fd.append('csrf',CSRF);
-  fetch('signout.php',{method:'POST',credentials:'same-origin',body:fd})
-    .finally(function(){location.href='login.php';});
+  signoutPending=true;
+  confirmOverlay.style.display='flex';
+});
+confirmYes.addEventListener('click',function(){
+  confirmOverlay.style.display='none';
+  if(signoutPending){
+    signoutPending=false;
+    var fd=new FormData();fd.append('action','signout');fd.append('csrf',CSRF);
+    fetch('logout.php',{method:'POST',credentials:'same-origin',body:fd})
+      .finally(function(){location.href='index.php';});
+  }
+});
+confirmCancel.addEventListener('click',function(){
+  confirmOverlay.style.display='none';
+  signoutPending=false;
+});
+confirmOverlay.addEventListener('click',function(e){
+  if(e.target===confirmOverlay){confirmOverlay.style.display='none';signoutPending=false;}
 });
 </script>
 </body>

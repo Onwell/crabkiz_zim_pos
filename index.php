@@ -31,13 +31,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'email'     => $email,
                     'role'      => $user['role'],
                 ];
-                $_SESSION['login_ok'] = 'Welcome back, ' . $user['full_name']
-                                      . '! You are signed in as ' . $user['role'] . '.';
+                $_SESSION['flash'] = ['type' => 'success', 'text' => 'Welcome back, ' . $user['full_name']
+                                      . '! You are signed in as ' . $user['role'] . '.'];
 
                 // Route by role to the PHP guards that serve the HTML dashboards
-                $target = ($user['role'] === 'Admin')
-                        ? 'admin/index.php'
-                        : 'cashier/index.php';
+                // Normalise so 'Super Admin', 'super_admin', 'SUPER_ADMIN' etc. all match
+                $roleKey = strtolower(str_replace([' ', '-'], '_', trim((string)$user['role'])));
+                if ($roleKey === 'super_admin') {
+                    $target = 'super_admin/dashboard.php';
+                } elseif ($roleKey === 'admin') {
+                    $target = 'admin/index.php';
+                } else {
+                    $target = 'cashier/index.php';
+                }
                 header('Location: ' . $target);
                 exit;
             } else {
@@ -144,7 +150,6 @@ input[aria-invalid=true]{border-color:var(--bad)}
           <a href="mailto:o.masaraure@gmail.com?subject=Crabkidz%20password%20reset%20request&body=Hi%2C%0A%0APlease%20reset%20the%20password%20for%20my%20Crabkidz%20POS%20account.%0A%0AThank%20you." id="fg" target="_top">Reset password</a>
         </div>
         <button class="go" id="go" type="submit">Sign in</button>
-        <p class="reg">Do You Have A Crabkidz Account? <a href="create_account.php" target="_top">Register</a></p>
       </form>
 
       <p class="foot">Trouble signing in? Ask your store admin to reset your access.</p>

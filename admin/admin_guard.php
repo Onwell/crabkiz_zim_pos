@@ -61,8 +61,9 @@ if (($_SERVER['HTTP_X_BACKGROUND_POLL'] ?? '') !== '1') {
     $_SESSION['last_activity'] = $now;
 }
 
-// 3) Must be an Admin (missing role is treated as not admin)
-if (($_SESSION['user']['role'] ?? '') !== 'Admin') {
+// 3) Must be an Admin or Super Admin
+$roleKey = strtolower(str_replace([' ', '-'], '_', trim((string)($_SESSION['user']['role'] ?? ''))));
+if (!in_array($roleKey, ['admin', 'super_admin'], true)) {
     admin_deny(403, 'Forbidden.', '../cashier/index.php');
 }
 

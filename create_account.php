@@ -23,11 +23,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errors) {
         try {
-            $check = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
-            $check->execute([$posted['em']]);
-            if ($check->fetch()) {
+            // Check for duplicate email
+            $checkEmail = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
+            $checkEmail->execute([$posted['em']]);
+            if ($checkEmail->fetch()) {
                 $errors[] = 'An account with that email already exists.';
-            } else {
+            }
+
+            // Check for duplicate username (full name)
+            if (!$errors) {
+                $checkName = $pdo->prepare('SELECT id FROM users WHERE full_name = ? LIMIT 1');
+                $checkName->execute([$posted['nm']]);
+                if ($checkName->fetch()) {
+                    $errors[] = 'An account with that username already exists.';
+                }
+            }
+
+            if (!$errors) {
                 $hash = password_hash($pw, PASSWORD_DEFAULT);
                 $ins  = $pdo->prepare(
                     'INSERT INTO users (full_name, email, password) VALUES (?, ?, ?)'
