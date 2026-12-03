@@ -3,6 +3,10 @@
 declare(strict_types=1);
 require __DIR__ . '/admin_guard.php';   // sign-in, Admin role, idle timeout, CSRF
 
+// Read and clear the logout / session-expiry notice preserved from the login page
+$logoutNotice = $_SESSION['logout_notice'] ?? null;
+unset($_SESSION['logout_notice']);
+
 // Pull signed-in user details for display
 $user      = $_SESSION['user'];
 $userName  = $user['full_name'] ?? 'Admin';
@@ -212,6 +216,7 @@ tr:last-child td{border-bottom:0}
     <a href="index.php#backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg><span>Backup</span></a>
     <!-- Activity = current page -->
     <a href="activity.php" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Activity</span></a>
+    <a href="users.php"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM7 22h10a2 2 0 0 0 2-2v-4H5v4a2 2 0 0 0 2 2z"/></svg><span>Users</span></a>
   </nav>
 
   <div class="who">
@@ -249,6 +254,12 @@ tr:last-child td{border-bottom:0}
         Showing <b><?= (int)$start ?></b>–<b><?= (int)$end ?></b> of <b><?= (int)$total ?></b> log entr<?= $total === 1 ? 'y' : 'ies' ?><?= $q !== '' ? ' matching “' . esc($q) . '”' : '' ?>.
       <?php endif; ?>
     </p>
+
+    <?php if ($logoutNotice): ?>
+      <div style="background:var(--badbg);color:var(--bad);border:1px solid var(--bad);border-radius:10px;padding:14px 16px;margin-bottom:16px;font-weight:600;font-size:14.5px">
+        ⚠ <?= esc($logoutNotice) ?>
+      </div>
+    <?php endif; ?>
 
     <div class="tw">
       <table>

@@ -10,6 +10,11 @@ $email = '';
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
 
+// Preserve logout / session-expiry notice so it can be shown on the dashboard after re-login
+if ($flash) {
+    $_SESSION['logout_notice'] = $flash['text'];
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['em'] ?? '');
     $pw    = $_POST['pw'] ?? '';

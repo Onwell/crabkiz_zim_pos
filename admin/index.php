@@ -1339,6 +1339,7 @@ $('nav').innerHTML=views.map(function(v){
   return '<a href="#'+v[0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+v[2]+'</svg><span>'+v[1]+'</span>'+badge+'</a>';
 }).join('');
 $('nav').insertAdjacentHTML('beforeend','<a href="activity.php"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Activity</span></a>');
+$('nav').insertAdjacentHTML('beforeend','<a href="users.php"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM7 22h10a2 2 0 0 0 2-2v-4H5v4a2 2 0 0 0 2 2z"/></svg><span>Users</span></a>');
 
 function updateNavBadge(){
   var b=$('notifBadge');
